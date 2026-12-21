@@ -1,6 +1,6 @@
 # The exporter for RomM
 
-It describes the games of a [RomM](https://github.com/rommapp/romm) server: title, platform, year, summary, genres, developers, publishers, players, regions, languages, rating and cover, with a link to the game in RomM. It only reads from RomM, and needs nothing but the kit. `docs/exporters.md` has the contract that it follows.
+It describes the games of a [RomM](https://github.com/rommapp/romm) server: title, platform, year, summary, genres, developers, publishers, players, regions, languages, rating and cover, with a link to the game in RomM. It only reads from RomM, and needs nothing but the kit. [`docs/exporters.md`](https://github.com/tapeshelf-org/tapeshelf/blob/main/docs/exporters.md) of tapeshelf has the contract that it follows.
 
 It was tried with RomM 5.5.2 of December 8, 2026, with 26,000 games of 23 platforms. The automatic tests use a made-up server that answers like it, `madeup.py`. An older or newer RomM can differ.
 
@@ -80,7 +80,7 @@ A real RomM with 26,000 games took 4 minutes, with 2.4 GB of covers over the net
 
 ## Without RomM
 
-`madeup.py` plays a RomM with a few invented games, whose token is `rmm_madeup`. From the folder `exporters`, in two windows:
+`madeup.py` plays a RomM with a few invented games, whose token is `rmm_madeup`. From the folder of this repository, in two windows:
 
 ```sh
 python3 romm/madeup.py

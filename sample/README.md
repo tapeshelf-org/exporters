@@ -1,6 +1,6 @@
 # The sample exporter
 
-It describes files from a table that you write yourself, in any spreadsheet or editor. It needs no programming, and it is the example for exporters on the kit. `docs/exporters.md` has the contract that it follows.
+It describes files from a table that you write yourself, in any spreadsheet or editor. It needs no programming, and it is the example for exporters on the kit. [`docs/exporters.md`](https://github.com/tapeshelf-org/tapeshelf/blob/main/docs/exporters.md) of tapeshelf has the contract that it follows.
 
 Put these three things into one folder:
 
@@ -43,7 +43,7 @@ home/scans/house,Building permit for the house,With the drawings of the architec
 
 ## Try it
 
-With Python 3.9 or newer, from the folder `exporters`:
+With Python 3.9 or newer, from the folder of this repository:
 
 ```sh
 PYTHONPATH=kit HOST=127.0.0.1 python3 sample/exporter.py
@@ -55,4 +55,4 @@ PYTHONPATH=kit HOST=127.0.0.1 python3 sample/exporter.py
 tapeshelf exporter check --folder films http://localhost:8080
 ```
 
-The table is read for every request, so a change needs no restart. "Running an exporter" in `docs/exporters.md` shows how to run it beside tapeshelf.
+The table is read for every request, so a change needs no restart. "Running an exporter" in [`docs/exporters.md`](https://github.com/tapeshelf-org/tapeshelf/blob/main/docs/exporters.md) of tapeshelf shows how to run it beside tapeshelf.

@@ -1,0 +1,79 @@
+# Tests the exporters against a pinned version of tapeshelf. README.md, "Tests", says what
+# runs. Assumptions:
+# - tapeshelf-org/tapeshelf is private until 1.0, so the secret TAPESHELF_CHECKOUT_TOKEN
+#   is a fine-grained token that may read the contents of that repository and nothing else.
+#   GITHUB_TOKEN reaches only this repository.
+# - TAPESHELF_REF is a commit or a tag there that has `make test-exporters`.
+name: test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # The version of tapeshelf whose tests the exporters have to pass. Raise it on purpose.
+  TAPESHELF_REF: 5427fe4f8a9276557f85a6cf0d6103c6d8c12961
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out the exporters
+        uses: actions/checkout@v5
+        with:
+          path: exporters
+          persist-credentials: false
+
+      - name: Check out tapeshelf
+        uses: actions/checkout@v5
+        with:
+          repository: tapeshelf-org/tapeshelf
+          ref: ${{ env.TAPESHELF_REF }}
+          path: tapeshelf
+          token: ${{ secrets.TAPESHELF_CHECKOUT_TOKEN }}
+          persist-credentials: false
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: tapeshelf/go.mod
+          cache-dependency-path: tapeshelf/go.sum
+
+      # The newest one, as in kit/Dockerfile. The tests of tapeshelf check that the files
+      # can be read by Python 3.9.
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+
+      - name: Build tapeshelf
+        working-directory: tapeshelf
+        run: make build
+
+      - name: The tests of tapeshelf that run exporters, with these
+        working-directory: tapeshelf
+        run: make test-exporters EXPORTERS="$GITHUB_WORKSPACE/exporters"
+
+      - name: The examples in the READMEs
+        working-directory: exporters
+        env:
+          TAPESHELF: ${{ github.workspace }}/tapeshelf/bin/tapeshelf
+        run: python3 -m unittest discover -s tests -v
+
+      - name: The images
+        working-directory: exporters
+        env:
+          TAPESHELF: ${{ github.workspace }}/tapeshelf/bin/tapeshelf
+        run: |
+          docker build --tag tapeshelf/exporter kit
+          docker build --tag tapeshelf/exporter-sample sample
+          docker build --tag tapeshelf/exporter-romm romm
+          # As docs/exporters.md runs one: read-only, without rights, with room in /tmp.
+          docker run --detach --name sample --read-only --cap-drop ALL --security-opt no-new-privileges:true \
+            --tmpfs /tmp --publish 127.0.0.1:8080:8080 tapeshelf/exporter-sample
+          for _ in $(seq 30); do curl -fs http://127.0.0.1:8080/ > /dev/null && break; sleep 1; done
+          "$TAPESHELF" exporter check --folder films http://127.0.0.1:8080
+          docker rm --force sample
