@@ -1,8 +1,5 @@
 # Tests the exporters against a pinned version of tapeshelf. README.md, "Tests", says what
 # runs. Assumptions:
-# - tapeshelf-org/tapeshelf is private until 1.0, so the secret TAPESHELF_CHECKOUT_TOKEN
-#   is a fine-grained token that may read the contents of that repository and nothing else.
-#   GITHUB_TOKEN reaches only this repository.
 # - TAPESHELF_REF is a commit or a tag there that has `make test-exporters`.
 name: test
 
@@ -35,7 +32,6 @@ jobs:
           repository: tapeshelf-org/tapeshelf
           ref: ${{ env.TAPESHELF_REF }}
           path: tapeshelf
-          token: ${{ secrets.TAPESHELF_CHECKOUT_TOKEN }}
           persist-credentials: false
 
       - uses: actions/setup-go@v6
