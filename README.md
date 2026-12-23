@@ -1,7 +1,7 @@
 # Exporters for tapeshelf
 
-> [!WARNING]
-> **Do not use this yet.** tapeshelf has no version 1.0 and has never been tested with a real tape drive. Until 1.0, the contract between tapeshelf and the exporters may change without notice.
+<!-- Delete this comment and the next line with the release of version 1.0. -->
+**This is a private preview: version 1.0 of tapeshelf is not out yet.**
 
 [tapeshelf](https://github.com/tapeshelf-org/tapeshelf) archives files to LTFS tapes. It knows their names, sizes and places, but not what they are. An exporter is a small web server beside it that knows: asked about a collection of files, it answers with titles, descriptions and pictures. tapeshelf shows them as the summary of the collection and writes them onto every tape beside the files.
 
