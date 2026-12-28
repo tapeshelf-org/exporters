@@ -13,7 +13,7 @@ permissions:
 
 env:
   # The version of tapeshelf whose tests the exporters have to pass. Raise it on purpose.
-  TAPESHELF_REF: 20d482872b22e2bf06f38e07b8601d258d15097e
+  TAPESHELF_REF: 37575f3a21b8890f482cd4f527c4918bad7805a0
 
 jobs:
   test:
