@@ -94,6 +94,22 @@ class TheSampleExporter(unittest.TestCase):
 
 
 class TheExporterForRomM(unittest.TestCase):
+    def test_the_examples_for_folders(self):
+        readme = read("romm/README.md")
+        self.assertIn("`ROMM_FOLDERS: roms=games`", readme)
+        several = textwrap.dedent(re.search(r"\nROMM_FOLDERS: \|\n((?: +\S.*\n)+)", readme).group(1))
+        token = os.path.join(folder(self), "token")
+        with open(token, "w", encoding="utf-8") as file:
+            file.write("rmm_madeup\n")
+        romm = Exporter(self, "romm/madeup.py")
+        # How many games of madeup.py are in each folder of a collection.
+        for lines, games in [("roms=games", {"games": 9, "games/ps4": 2, "games/ps5": 3}),
+                             (several, {"games": 6, "consoles/ps4": 2, "games/ps5": 3, "consoles/PS Vita": 1})]:
+            exporter = Exporter(self, "romm/exporter.py", ROMM_URL=romm.address + "/consoles", ROMM_TOKEN_FILE=token, ROMM_FOLDERS=lines)
+            for where, many in games.items():
+                out = check("--folder", where, exporter.address)
+                self.assertIn(f"\nentries    {many}, and 0 left out; 0 are not in the folder {where}\n", out)
+
     def test_the_example_for_compose_closes_it_in(self):
         found = re.search(r"\n *```yaml\n(.*?)\n *```", read("romm/README.md"), re.S)
         lines = textwrap.dedent(found.group(1)).splitlines()

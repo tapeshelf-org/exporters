@@ -14,7 +14,10 @@ It was tried with RomM 5.5.2 of December 8, 2026, with 26,000 games of 23 platfo
    chmod 644 secrets/romm_token
    ```
 
-2. **Where the library is.** `ROMM_LIBRARY_PREFIX` is the folder that RomM has as `/romm/library`, as tapeshelf sees it below its storage folder. If RomM has the volume `/mnt/nas/games/retro:/romm/library`, and tapeshelf has `/mnt/nas/games:/storage/games:ro`, it is `games/retro`. A game that RomM knows as `roms/gba/Golden Sun.gba` then is `games/retro/roms/gba/Golden Sun.gba`.
+2. **Where the games are.** RomM knows a game as `roms/ps5/Some Game`, and tapeshelf by its path below its storage folder. The exporter only has to know how the two fit together: it never opens a game. It asks RomM over the network, so the two may run on different computers.
+
+   - If tapeshelf has the folders of the platforms, but not below `roms`, write `ROMM_FOLDERS: roms=games` into the example below, in place of `ROMM_LIBRARY_PREFIX`. `games` is the folder in tapeshelf that has the platforms. "Which folder is which" says more.
+   - If tapeshelf has the whole library, with `roms` in it, set `ROMM_LIBRARY_PREFIX`. It is the folder that RomM has as `/romm/library`, as tapeshelf sees it below its storage folder. If RomM has the volume `/mnt/nas/games/retro:/romm/library`, and tapeshelf has `/mnt/nas/games:/storage/games:ro`, it is `games/retro`. A game that RomM knows as `roms/gba/Golden Sun.gba` then is `games/retro/roms/gba/Golden Sun.gba`.
 
 3. **The container**, beside tapeshelf in its `docker-compose.yml`:
 
@@ -52,22 +55,52 @@ It was tried with RomM 5.5.2 of December 8, 2026, with 26,000 games of 23 platfo
    docker compose logs romm-exporter
    ```
 
-5. In tapeshelf, open the settings of the collection, set the address of the exporter to `http://romm-exporter:8080`, and press "Update now". If its folder is the whole library, with `roms` and then the platforms in it, set the items to 3 levels below it. Otherwise `roms` is one item, and an item has to fit on one tape.
+5. In tapeshelf, open the settings of the collection, set the address of the exporter to `http://romm-exporter:8080`, and press "Update now". An item should be one game, because an item has to fit on one tape. So set the items to 1 level if the folder of the collection is that of a platform, such as `games/ps5`; to 2 levels if the platforms are in it; and to 3 levels if it is the whole library, with `roms` and then the platforms in it.
 
 | Variable | Meaning |
 | --- | --- |
 | `ROMM_URL` | The address of RomM, as the container of the exporter reaches it. It must lead to RomM itself, without a redirect or the sign-in page of a proxy. `localhost` would be the container. Required |
 | `ROMM_TOKEN_FILE` | The file with the token. Required |
-| `ROMM_LIBRARY_PREFIX` | See above. Empty if RomM's library is the storage folder itself |
+| `ROMM_LIBRARY_PREFIX` | The folder in tapeshelf that is RomM's library, for all games that no line of `ROMM_FOLDERS` names. Empty if RomM's library is the storage folder itself |
+| `ROMM_FOLDERS` | Which folder of RomM's library is which folder in tapeshelf, one in each line. See "Which folder is which" |
 | `ROMM_PUBLIC_URL` | The address of RomM in your browser, for the links. Otherwise they have `ROMM_URL` |
 | `ROMM_RESOURCES_DIR` | RomM's folder `/romm/resources`, if you mount it into the container read-only, such as `/mnt/nas/romm/resources:/resources:ro`. The covers are read from there then, and not from the web server of RomM |
 
 For an `https` address with a certificate of your own authority, mount the certificate and set `SSL_CERT_FILE` to it.
 
+## Which folder is which
+
+Say tapeshelf has `/mnt/nas/games:/storage/games:ro`, and RomM has the same folder as `/mnt/nas/games:/romm/library/roms`. A game that RomM knows as `roms/ps5/Some Game` then is `games/ps5/Some Game`, and `ROMM_FOLDERS: roms=games` is enough for all platforms. One exporter serves several collections, because tapeshelf names the folders of the collection when it asks. All three have the same address of the exporter:
+
+| Collection | Folder | Items |
+| --- | --- | --- |
+| Retro Games | `games` | 2 levels |
+| PS4 | `games/ps4` | 1 level |
+| PS5 | `games/ps5` | 1 level |
+
+For Retro Games, the exporter also describes the games of the other two, and tapeshelf leaves those out: a folder belongs to one collection.
+
+If a platform is somewhere else, it gets a line of its own. The `|` keeps the lines apart:
+
+```yaml
+ROMM_FOLDERS: |
+  roms=games
+  roms/ps4=consoles/ps4
+  roms/Vita, handheld=consoles/PS Vita
+```
+
+- The longest folder that fits counts, whatever the order of the lines, and only whole names fit: `roms/ps` is not `roms/ps5`. Capital letters count.
+- The left side begins as the paths in RomM do, without `/romm/library/`: with `roms`, or with the platform if your library has `ps5/roms`. It is the folder on the disk, which can have another name than the platform.
+- The right side always begins below the storage folder of tapeshelf, without `/storage/`, also if `ROMM_LIBRARY_PREFIX` is set. `/` is the storage folder itself.
+- Games that no line names are below `ROMM_LIBRARY_PREFIX`, as without `ROMM_FOLDERS`.
+- Names can have spaces and commas, and need no quotes. A name with `=` is not possible; name the folder above it.
+
+If no game is in the folders of the collection, tapeshelf shows where one of them would be, and often the line that is missing.
+
 ## What it does
 
 - It asks RomM for everything anew each time, and reads the variables and the token each time, so a new token needs no restart.
-- An entry is a game of RomM: a file, or a folder if it has several files. With several versions of a game, each is an entry, and the summary shows them as one stack.
+- An entry is a game of RomM: a file, or a folder with everything in it, such as updates, a folder `DLC` or the parts of an archive. With several versions of a game, each is an entry, and the summary shows them as one stack.
 - **Versions of a game** are the files of one platform with the same id of the game, and RomM has up to ten of these ids. The first one that a game has counts, in this order: IGDB, ScreenScraper, MobyGames, LaunchBox, RetroAchievements, Hasheous, TheGamesDB, Flashpoint, Steam and GOG. A game that RomM has not recognised has no id, and is a version of another one with the same title. Two files of one game can stay apart if RomM has found them at different services. If RomM has the wrong id for a game, it is in the stack of another one; its own title and the name of its file are there, and the cure is to correct the game in RomM.
 - What a version is called comes from the regions, the revision, the version, the languages and the tags that RomM has read from the name of the file, such as "Europe, Rev 1, English, French".
 - These are not in the summary: games outside of the folders of the collection, games on a shelf that have no file, games whose files are gone, and games that the user of the token has hidden or may not see.
