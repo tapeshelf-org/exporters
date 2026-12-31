@@ -47,6 +47,26 @@ It was tried with RomM 5.5.2 of December 8, 2026, with 26,000 games of 23 platfo
        file: ./secrets/romm_token
    ```
 
+   If tapeshelf runs with `network_mode: host`, it does not know the names of other containers, and `http://romm-exporter:8080` leads nowhere. Give the exporter a fixed address in a network of its own, and tell tapeshelf the name for it. Add these lines to the ones above:
+
+   ```yaml
+   services:
+     tapeshelf:
+       extra_hosts: ["romm-exporter:172.20.0.10"]
+     romm-exporter:
+       networks:
+         romm-exporter:
+           ipv4_address: 172.20.0.10
+
+   networks:
+     romm-exporter:
+       ipam:
+         config:
+           - subnet: 172.20.0.0/24
+   ```
+
+   If Docker says that the network overlaps with another one, choose other numbers, such as `10.83.0.0/24` and `10.83.0.10`.
+
 4. **Try it** without writing anything, with the folder of the collection:
 
    ```sh
